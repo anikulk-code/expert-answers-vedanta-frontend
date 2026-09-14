@@ -12,12 +12,13 @@
   },
   "scripts": {
     "start": "react-scripts start",
-    "build": "react-scripts build",
+    "build": "npm run build:sitemap && react-scripts build",
     "build:gita-data": "node scripts/build-gita-data.js",
     "build:gospel-data": "node scripts/build-gospel-data.js",
     "build:precanned-answers": "node scripts/build-precanned-answers.js",
     "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "eject": "react-scripts eject",
+    "build:sitemap": "node scripts/build-sitemap.js"
   },
   "proxy": "http://localhost:8000",
   "eslintConfig": {

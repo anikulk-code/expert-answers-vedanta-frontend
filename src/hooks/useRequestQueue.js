@@ -7,8 +7,9 @@ export function useRequestQueue() {
   const raw = (searchParams.get('requests') || '').toLowerCase();
   const requestsEnabled = ON_VALUES.has(raw);
 
-  const query = searchParams.toString();
-  const querySuffix = query ? `?${query}` : '';
+  // Only the requests flag follows the user between tabs; a search's `?q=`
+  // belongs to the Ask tab alone.
+  const querySuffix = requestsEnabled ? `?requests=${searchParams.get('requests')}` : '';
 
   return {
     requestsEnabled,

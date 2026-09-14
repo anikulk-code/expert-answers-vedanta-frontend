@@ -1,9 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react';
 import './QuestionForm.css';
 
-function QuestionForm({ onSubmit, loading, requestsEnabled = false }) {
-  const [question, setQuestion] = useState('');
+function QuestionForm({
+  onSubmit,
+  loading,
+  requestsEnabled = false,
+  initialQuestion = '',
+}) {
+  const [question, setQuestion] = useState(initialQuestion);
   const textareaRef = useRef(null);
+
+  // Keep the box in step with a question that arrived via the URL (?q=).
+  useEffect(() => {
+    if (initialQuestion) {
+      setQuestion(initialQuestion);
+    }
+  }, [initialQuestion]);
 
   const placeholderQuestions = [
     "Why should I care about spirituality?",

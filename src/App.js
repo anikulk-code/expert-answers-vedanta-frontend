@@ -13,6 +13,8 @@ import { getPrecannedResponse } from './utils/precannedAnswers';
 import RequestedQuestions from './components/RequestedQuestions';
 import { useRequestQueue } from './hooks/useRequestQueue';
 
+const CANONICAL_ORIGIN = 'https://www.vedantaqa.com';
+
 function App() {
   const showDebug = process.env.REACT_APP_ENABLE_DEBUG === 'true';
   const location = useLocation();
@@ -31,7 +33,7 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState('Searching...');
   const [error, setError] = useState(null);
-  const { responsesByQuestion } = usePrecannedAnswers();
+  const { responsesByQuestion, loading: precannedLoading } = usePrecannedAnswers();
 
   const activeTab = location.pathname.startsWith('/gospel')
     ? 'gospel'
@@ -50,9 +52,17 @@ function App() {
   }, [activeTab, showDebug, navigate]);
 
   // Per-route document titles (verse/chapter detail derived from the path so the
-  // Gita/Gospel components stay untouched).
+  // Gita/Gospel components stay untouched). The canonical link always points at
+  // the www host so the apex and www copies of each page consolidate in search.
   useEffect(() => {
     const path = location.pathname;
+    let canonical = document.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute('href', `${CANONICAL_ORIGIN}${path === '/' ? '/' : path}`);
     let title = 'Vedanta Answers';
     const gitaMatch = path.match(/^\/gita\/(\d+)(?:\/(\d+))?/);
     const gospelMatch = path.match(/^\/gospel\/(\d+)/);
@@ -73,6 +83,29 @@ function App() {
   }, [location.pathname]);
 
   const resultsRef = useRef(null);
+
+  // Shareable searches: the question lives in `?q=` so a result has a URL.
+  // Submitting writes it; loading a URL that carries it runs the search.
+  const lastSubmittedRef = useRef(null);
+  const urlQuestion = new URLSearchParams(location.search).get('q') || '';
+
+  const syncQuestionToUrl = (question) => {
+    const params = new URLSearchParams(location.search);
+    params.set('q', question);
+    navigate({ pathname: '/', search: `?${params.toString()}` });
+  };
+
+  useEffect(() => {
+    const question = urlQuestion.trim();
+    if (location.pathname !== '/' || !question) return;
+    // Let the precanned answers land first so the suggested questions stay instant.
+    if (precannedLoading) return;
+    if (question === lastSubmittedRef.current) return;
+    lastSubmittedRef.current = question;
+    handleQuestionSubmit(question, { fromUrl: true });
+    // handleQuestionSubmit is recreated every render; the URL is the only trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname, urlQuestion, precannedLoading]);
 
   // When a search finishes, bring the results into view without losing the
   // question box (scroll-margin keeps context above the results).
@@ -151,6 +184,8 @@ function App() {
         questionText.toLowerCase()
     );
     if (cached) {
+      lastSubmittedRef.current = questionText;
+      syncQuestionToUrl(questionText);
       setError(null);
       setLoading(false);
       setLoadingMessage('');
@@ -169,7 +204,12 @@ function App() {
     handleQuestionSubmit(questionText);
   };
 
-  const handleQuestionSubmit = async (question) => {
+  const handleQuestionSubmit = async (question, { fromUrl = false } = {}) => {
+    const trimmed = (question || '').trim();
+    if (trimmed && !fromUrl) {
+      lastSubmittedRef.current = trimmed;
+      syncQuestionToUrl(trimmed);
+    }
     setLoading(true);
     setError(null);
     setRelatedQuestion(null);
@@ -256,6 +296,7 @@ function App() {
         onSubmit={handleQuestionSubmit}
         loading={loading}
         requestsEnabled={requestsEnabled}
+        initialQuestion={urlQuestion}
       />
       {requestsEnabled && <RequestedQuestions apiUrl={apiUrl} />}
       <ProgressBar loading={loading} message={loadingMessage} />

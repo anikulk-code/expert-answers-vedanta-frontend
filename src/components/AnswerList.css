@@ -30,6 +30,41 @@
   color: white;
 }
 
+.answer-list-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.copy-link-button {
+  font: inherit;
+  font-weight: 500;
+  font-size: 0.95rem;
+  color: var(--accent);
+  background: none;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.copy-link-button:hover {
+  background-color: var(--accent);
+  color: white;
+}
+
+.copy-link-field {
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  min-width: 0;
+  width: min(100%, 22rem);
+}
+
 .answer-card {
   background: white;
   padding: 1.5rem;
