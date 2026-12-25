@@ -1,0 +1,69 @@
+.site-footer {
+  max-width: 760px;
+  margin: 1rem auto 0;
+  padding: 1.25rem 1rem 2rem;
+  border-top: 1px solid #e5ded4;
+  text-align: center;
+  color: var(--ink-muted);
+  font-size: 0.95rem;
+}
+
+.site-footer-links {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+}
+
+.site-footer-links a,
+.site-footer-links button {
+  padding: 0.4rem 0;
+  font: inherit;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.site-footer-note {
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+}
+
+.feedback-form {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 520px;
+  margin: 1rem auto;
+  text-align: left;
+  color: var(--ink);
+}
+
+.feedback-form textarea,
+.feedback-form input {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  font: inherit;
+  font-size: 16px; /* below 16px iOS zooms the page on focus */
+  color: inherit;
+  background: #fff;
+  border: 1px solid #d8cfc2;
+  border-radius: 8px;
+}
+
+.feedback-form button {
+  justify-self: start;
+  padding: 0.6rem 1.4rem;
+  font: inherit;
+  color: #fff;
+  background: var(--accent);
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.feedback-form button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}

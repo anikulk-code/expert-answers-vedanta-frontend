@@ -12,6 +12,10 @@ import { usePrecannedAnswers } from './context/PrecannedAnswersContext';
 import { getPrecannedResponse } from './utils/precannedAnswers';
 import RequestedQuestions from './components/RequestedQuestions';
 import { useRequestQueue } from './hooks/useRequestQueue';
+import QuestionPage from './components/questions/QuestionPage';
+import QuestionIndex from './components/questions/QuestionIndex';
+import SiteFooter from './components/SiteFooter';
+import { trackPageView, trackSearch } from './utils/usage';
 
 const CANONICAL_ORIGIN = 'https://www.vedantaqa.com';
 
@@ -39,7 +43,7 @@ function App() {
     ? 'gospel'
     : location.pathname.startsWith('/gita')
       ? 'gita'
-      : location.pathname.startsWith('/explore')
+      : location.pathname.startsWith('/explore') || location.pathname.startsWith('/q')
         ? 'explore'
         : location.pathname.startsWith('/debug')
           ? 'debug'
@@ -63,6 +67,8 @@ function App() {
       document.head.appendChild(canonical);
     }
     canonical.setAttribute('href', `${CANONICAL_ORIGIN}${path === '/' ? '/' : path}`);
+    // Answer pages set their own title from the question.
+    if (path.startsWith('/q/')) return;
     let title = 'Vedanta Answers';
     const gitaMatch = path.match(/^\/gita\/(\d+)(?:\/(\d+))?/);
     const gospelMatch = path.match(/^\/gospel\/(\d+)/);
@@ -76,10 +82,16 @@ function App() {
       title = `Gospel Chapter ${gospelMatch[1]} · Vedanta Answers`;
     } else if (path.startsWith('/gospel')) {
       title = 'Gospel of Sri Ramakrishna · Vedanta Answers';
+    } else if (path === '/q') {
+      title = 'All Questions · Vedanta Answers';
     } else if (path.startsWith('/explore')) {
       title = 'Explore by Topic · Vedanta Answers';
     }
     document.title = title;
+  }, [location.pathname]);
+
+  useEffect(() => {
+    trackPageView(location.pathname);
   }, [location.pathname]);
 
   const resultsRef = useRef(null);
@@ -220,6 +232,7 @@ function App() {
     setQueueInfo(null);
     setUserMessage(null);
     setCurrentQuestion(question);
+    const startedAt = performance.now();
 
     try {
       const questionText = question.trim();
@@ -231,6 +244,7 @@ function App() {
       const precanned = getPrecannedResponse(questionText, responsesByQuestion);
       if (precanned) {
         applyAnswerPayload(precanned);
+        trackSearch(questionText, precanned, startedAt);
         setLoading(false);
         return;
       }
@@ -278,8 +292,10 @@ function App() {
 
       const data = await response.json();
       applyAnswerPayload(data);
+      trackSearch(questionText, data, startedAt);
       setLoading(false);
     } catch (err) {
+      trackSearch(trimmed, { searchStatus: 'error' }, startedAt);
       setError(err.message || 'An unexpected error occurred. Please try again.');
       console.error('Error fetching answers:', err);
       setLoading(false);
@@ -385,6 +401,8 @@ function App() {
           <Route path="/gita/*" element={<GitaRoutes />} />
           <Route path="/gospel/*" element={<GospelRoutes />} />
           <Route path="/explore" element={<TagsExplorer />} />
+          <Route path="/q" element={<QuestionIndex />} />
+          <Route path="/q/:slug" element={<QuestionPage />} />
           <Route
             path="/debug"
             element={
@@ -399,6 +417,7 @@ function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+      <SiteFooter apiUrl={apiUrl} />
     </div>
   );
 }

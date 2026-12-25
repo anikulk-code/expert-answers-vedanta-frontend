@@ -12,9 +12,10 @@
   },
   "scripts": {
     "start": "react-scripts start",
-    "build": "npm run build:sitemap && react-scripts build",
+    "build": "npm run build:sitemap && react-scripts build && node scripts/prerender.js",
     "build:gita-data": "node scripts/build-gita-data.js",
     "build:gospel-data": "node scripts/build-gospel-data.js",
+    "build:questions-data": "node scripts/build-questions-data.js",
     "build:precanned-answers": "node scripts/build-precanned-answers.js",
     "test": "react-scripts test",
     "eject": "react-scripts eject",

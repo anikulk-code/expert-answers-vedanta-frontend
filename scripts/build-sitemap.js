@@ -1,5 +1,5 @@
 /**
- * Generate public/sitemap.xml from the shipped Gita and Gospel data.
+ * Generate public/sitemap.xml from the shipped question, Gita and Gospel data.
  *
  * Usage:
  *   node scripts/build-sitemap.js
@@ -48,17 +48,24 @@ function readJson(name) {
 function main() {
   const gita = readJson('gita-map.json');
   const gospel = readJson('gospel-map.json');
+  const { questions, updatedAt } = readJson('questions.json');
 
   const gitaDate = toDate(gita.updatedAt || gita.generatedAt);
   const gospelDate = toDate(gospel.updatedAt || gospel.generatedAt);
-  const siteDate = [gitaDate, gospelDate].filter(Boolean).sort().pop() || null;
+  const questionsDate = toDate(updatedAt);
+  const siteDate = [gitaDate, gospelDate, questionsDate].filter(Boolean).sort().pop() || null;
 
   const entries = [
     urlEntry(`${SITE_URL}/`, siteDate),
     urlEntry(`${SITE_URL}/explore`, siteDate),
+    urlEntry(`${SITE_URL}/q`, questionsDate),
     urlEntry(`${SITE_URL}/gita`, gitaDate),
     urlEntry(`${SITE_URL}/gospel`, gospelDate),
   ];
+
+  for (const { slug } of questions) {
+    entries.push(urlEntry(`${SITE_URL}/q/${slug}`, questionsDate));
+  }
 
   const chapterVerseCounts = gita.chapterVerseCounts || {};
   for (let chapter = 1; chapter <= 18; chapter += 1) {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import './TagsExplorer.css';
 
 let tagsRequest = null;
@@ -172,6 +173,9 @@ function TagsExplorer() {
   return (
     <div className="tags-explorer">
       <h2>Explore by Topic</h2>
+      <p className="all-questions-link">
+        <Link to="/q">Browse all questions on one page</Link>
+      </p>
 
       {loading && !selectedTag && (
         <div className="loading">Loading topics...</div>

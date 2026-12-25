@@ -1,20 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import { Link } from 'react-router-dom';
 import './AnswerList.css';
+import CopyLinkButton from './CopyLinkButton';
 import QueueSection from './QueueSection';
-
-// Convert timestamp (HH:MM:SS or MM:SS) to seconds
-function timeToSeconds(timeStr) {
-  if (!timeStr) return 0;
-  const parts = timeStr.split(':').map(Number);
-  if (parts.length === 2) {
-    // MM:SS format
-    return parts[0] * 60 + parts[1];
-  } else if (parts.length === 3) {
-    // HH:MM:SS format
-    return parts[0] * 3600 + parts[1] * 60 + parts[2];
-  }
-  return 0;
-}
+import { useQuestions } from '../hooks/useQuestions';
+import { displayTime, timeToSeconds } from '../utils/time';
+import { trackVideoClick } from '../utils/usage';
 
 // The source playlist titles carry artifacts like a leading "- " or a trailing
 // "?." — tidy them for display without touching the underlying data.
@@ -27,25 +18,15 @@ function cleanTitle(title) {
     .trim();
 }
 
-// "01:15:00" → "1:15:00", "00:05:10" → "5:10" for a compact badge label
-function displayTime(timeStr) {
-  if (!timeStr) return null;
-  const seconds = timeToSeconds(timeStr);
-  if (!seconds) return null;
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = seconds % 60;
-  const mm = h > 0 ? String(m).padStart(2, '0') : String(m);
-  const ss = String(s).padStart(2, '0');
-  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
-}
-
 function AnswerCard({ answer, showRelatedLabel = false }) {
   const hasTimestamp = answer.time && answer.time !== '00:00:00';
   const videoHref =
     answer.videoLink + (hasTimestamp ? `&t=${timeToSeconds(answer.time)}s` : '');
   const title = cleanTitle(answer.questionTitle);
   const timeLabel = hasTimestamp ? displayTime(answer.time) : null;
+  const { findByVideo } = useQuestions();
+  const page = findByVideo(answer.videoLink, timeToSeconds(answer.time));
+  const handleVideoClick = () => trackVideoClick(answer.questionTitle);
 
   return (
     <div className="answer-card">
@@ -57,6 +38,7 @@ function AnswerCard({ answer, showRelatedLabel = false }) {
               target="_blank"
               rel="noopener noreferrer"
               className="thumbnail-link"
+              onClick={handleVideoClick}
             >
               <img
                 src={answer.thumbnail}
@@ -89,6 +71,7 @@ function AnswerCard({ answer, showRelatedLabel = false }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="question-title-link"
+                onClick={handleVideoClick}
               >
                 {title}
               </a>
@@ -105,6 +88,11 @@ function AnswerCard({ answer, showRelatedLabel = false }) {
                 {hasTimestamp ? 'Watch from the beginning' : 'View full video'}
               </a>
             )}
+            {page && (
+              <Link to={`/q/${page.slug}`} className="full-video-link">
+                Answer page
+              </Link>
+            )}
             {answer.date && answer.date !== '2024-01-01' && (
               <span className="date">{answer.date}</span>
             )}
@@ -112,79 +100,6 @@ function AnswerCard({ answer, showRelatedLabel = false }) {
         </div>
       </div>
     </div>
-  );
-}
-
-// Clipboard API first; fall back to execCommand for http/older browsers.
-async function copyToClipboard(text) {
-  if (navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch (err) {
-      // Permission denied — try the legacy path below.
-    }
-  }
-  const scratch = document.createElement('textarea');
-  scratch.value = text;
-  scratch.setAttribute('readonly', '');
-  scratch.style.position = 'fixed';
-  scratch.style.opacity = '0';
-  document.body.appendChild(scratch);
-  scratch.select();
-  let copied = false;
-  try {
-    copied = document.execCommand('copy');
-  } catch (err) {
-    copied = false;
-  }
-  document.body.removeChild(scratch);
-  return copied;
-}
-
-// Copies the shareable ?q= URL for the current search. If the browser refuses
-// both copy paths, the URL is shown in a field so it can be copied by hand.
-function CopyLinkButton({ question }) {
-  const [status, setStatus] = useState('idle'); // idle | copied | manual
-
-  useEffect(() => {
-    if (status !== 'copied') return undefined;
-    const timer = setTimeout(() => setStatus('idle'), 2000);
-    return () => clearTimeout(timer);
-  }, [status]);
-
-  if (!question) return null;
-
-  const shareUrl = `${window.location.origin}/?q=${encodeURIComponent(question)}`;
-
-  const handleCopy = async () => {
-    const copied = await copyToClipboard(shareUrl);
-    setStatus(copied ? 'copied' : 'manual');
-  };
-
-  if (status === 'manual') {
-    return (
-      <input
-        type="text"
-        className="copy-link-field"
-        value={shareUrl}
-        readOnly
-        aria-label="Shareable link"
-        onFocus={(e) => e.target.select()}
-        autoFocus
-      />
-    );
-  }
-
-  return (
-    <button
-      type="button"
-      className="copy-link-button"
-      onClick={handleCopy}
-      aria-live="polite"
-    >
-      {status === 'copied' ? 'Link copied' : 'Copy link'}
-    </button>
   );
 }
 
@@ -326,7 +241,9 @@ function AnswerList({
       <div className="answer-list-header">
         <h2>Answers ({answers.length})</h2>
         <div className="answer-list-actions">
-          <CopyLinkButton question={currentQuestion} />
+          {currentQuestion && (
+            <CopyLinkButton path={`/?q=${encodeURIComponent(currentQuestion)}`} />
+          )}
           {playlistId && (
             <a
               href={`https://www.youtube.com/playlist?list=${playlistId}`}

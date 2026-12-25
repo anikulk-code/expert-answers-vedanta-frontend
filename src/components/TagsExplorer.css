@@ -213,3 +213,11 @@
   font-style: italic;
 }
 
+
+.all-questions-link {
+  margin-bottom: 1rem;
+}
+
+.all-questions-link a {
+  color: var(--accent);
+}
