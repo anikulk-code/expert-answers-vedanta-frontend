@@ -194,9 +194,58 @@ function writeGospelPages() {
   }
 }
 
+function writeLecturesPage() {
+  const { sessions } = readData('swami-lectures.json');
+  const questionCount = sessions.reduce(
+    (count, session) => count + ((session.questions || []).length),
+    0
+  );
+  const items = sessions
+    .map((session) => {
+      const questions = Array.isArray(session.questions) ? session.questions : [];
+      const questionHtml =
+        questions.length > 0
+          ? `<h5>Questions</h5><ul>${questions
+              .map((question) => {
+                const title = question.title || question.question || '';
+                const timed =
+                  typeof question.seconds === 'number' && Number.isFinite(question.seconds);
+                const href = timed
+                  ? `https://www.youtube.com/watch?v=${session.videoId}&amp;t=${question.seconds}s`
+                  : `https://www.youtube.com/watch?v=${session.videoId}`;
+                return `<li><a href="${href}">${escapeHtml(title)}</a></li>`;
+              })
+              .join('')}</ul>`
+          : '<h5>Questions</h5><p>Questions from this session will be listed here.</p>';
+      return (
+        `<li>` +
+        `<p>${escapeHtml(session.publishedAt || '')}</p>` +
+        `<h4>${escapeHtml(session.title)}</h4>` +
+        `<p><a href="https://www.youtube.com/watch?v=${session.videoId}">Watch the full video</a></p>` +
+        questionHtml +
+        `</li>`
+      );
+    })
+    .join('');
+
+  writePage('/lectures', {
+    title: 'Lectures',
+    description:
+      'Lectures and classes by Swami Sarvapriyananda that are not in the Ask Swami playlist, with closing questions when they are listed.',
+    body:
+      `<main class="App-main"><div class="lectures-page">` +
+      `<h2>Lectures</h2>` +
+      `<p>${sessions.length} lectures and classes by Swami Sarvapriyananda that are not in the Ask Swami playlist.</p>` +
+      `<p>${questionCount} closing questions are listed under these sessions. When an answer start is missing, the question opens the full video.</p>` +
+
+      `<ul>${items}</ul></div></main>`,
+  });
+}
+
 writeQuestionPages();
 writeGitaPages();
 writeGospelPages();
+writeLecturesPage();
 writePage('/explore', {
   title: 'Explore by Topic',
   description: 'Browse Swami Sarvapriyananda’s answers by topic: consciousness, karma, meditation, maya, death and more.',

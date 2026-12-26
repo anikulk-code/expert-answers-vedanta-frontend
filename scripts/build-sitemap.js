@@ -49,15 +49,18 @@ function main() {
   const gita = readJson('gita-map.json');
   const gospel = readJson('gospel-map.json');
   const { questions, updatedAt } = readJson('questions.json');
+  const lectures = readJson('swami-lectures.json');
 
   const gitaDate = toDate(gita.updatedAt || gita.generatedAt);
   const gospelDate = toDate(gospel.updatedAt || gospel.generatedAt);
   const questionsDate = toDate(updatedAt);
-  const siteDate = [gitaDate, gospelDate, questionsDate].filter(Boolean).sort().pop() || null;
+  const lecturesDate = toDate(lectures.updatedAt);
+  const siteDate = [gitaDate, gospelDate, questionsDate, lecturesDate].filter(Boolean).sort().pop() || null;
 
   const entries = [
     urlEntry(`${SITE_URL}/`, siteDate),
     urlEntry(`${SITE_URL}/explore`, siteDate),
+    urlEntry(`${SITE_URL}/lectures`, lecturesDate),
     urlEntry(`${SITE_URL}/q`, questionsDate),
     urlEntry(`${SITE_URL}/gita`, gitaDate),
     urlEntry(`${SITE_URL}/gospel`, gospelDate),
