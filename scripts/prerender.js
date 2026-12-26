@@ -92,16 +92,25 @@ function writeQuestionPages() {
 
   writePage('/q', {
     title: 'All Questions',
-    description: `${questions.length} questions on Vedanta, consciousness, karma, meditation and more, answered on video by Swami Sarvapriyananda.`,
+    description: `${questions.length} questions on Vedanta, consciousness, karma, meditation and more, answered on video.`,
     body: `<main class="App-main"><div class="question-page"><h2>All questions</h2>${questionLinks(questions)}</div></main>`,
   });
 
   for (const q of questions) {
-    const related = q.related.map((slug) => bySlug.get(slug));
-    const from = q.seconds ? ` Watch his answer from ${clock(q.seconds)}.` : ' Watch his answer.';
-    const description = `Swami Sarvapriyananda answers: “${shorten(q.title, 100)}”${from}`;
+    const related = (q.related || []).map((slug) => bySlug.get(slug)).filter(Boolean);
+    const hasStart = typeof q.seconds === 'number' && Number.isFinite(q.seconds);
+    const answeredBy = q.speaker || 'Swami Sarvapriyananda';
+    const from = hasStart && q.seconds
+      ? ` Watch ${q.speaker ? 'the' : 'his'} answer from ${clock(q.seconds)}.`
+      : ` Watch ${q.speaker ? 'the' : 'his'} answer.`;
+    const description = `${answeredBy} answers: “${shorten(q.title, 100)}”${from}`;
     const image = `https://i.ytimg.com/vi/${q.videoId}/hqdefault.jpg`;
-    const embedUrl = `https://www.youtube-nocookie.com/embed/${q.videoId}?start=${q.seconds}`;
+    const embedUrl = hasStart
+      ? `https://www.youtube-nocookie.com/embed/${q.videoId}?start=${q.seconds}`
+      : `https://www.youtube-nocookie.com/embed/${q.videoId}`;
+    const watchUrl = hasStart
+      ? `https://www.youtube.com/watch?v=${q.videoId}&amp;t=${q.seconds}s`
+      : `https://www.youtube.com/watch?v=${q.videoId}`;
     const embedded = {
       ...q,
       relatedQuestions: related.map(({ slug, title }) => ({ slug, title })),
@@ -130,10 +139,14 @@ function writeQuestionPages() {
         `<main class="App-main"><article class="question-page">` +
         `<nav class="question-breadcrumb"><a href="/q">All questions</a></nav>` +
         `<h2>${escapeHtml(q.title)}</h2>` +
-        `<p class="question-byline">Answered by Swami Sarvapriyananda${
-          q.videoTitle ? ` in “${escapeHtml(q.videoTitle)}”` : ' in an AskSwami Q&amp;A'
+        `<p class="question-byline">Answered by ${escapeHtml(answeredBy)}${
+          q.videoTitle
+            ? ` in “${escapeHtml(q.videoTitle)}”`
+            : q.speaker
+              ? ''
+              : ' in an AskSwami Q&amp;A'
         }</p>` +
-        `<p><a href="https://www.youtube.com/watch?v=${q.videoId}&amp;t=${q.seconds}s">Watch on YouTube</a></p>` +
+        `<p><a href="${watchUrl}">Watch on YouTube</a></p>` +
         `<h3>Related questions</h3>${questionLinks(related)}</article></main>`,
     });
   }
