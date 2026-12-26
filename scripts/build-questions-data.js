@@ -1,6 +1,7 @@
 /**
- * Build public/data/questions.json (one entry per AskSwami question) from the
- * backend repo's corpus files. Run after new videos are added:
+ * Build public/data/questions.json (AskSwami questions plus untimed lecture
+ * questions) from the backend repo's corpus files and lecture-questions.json.
+ * Run after new videos are added:
  *
  *   node scripts/build-questions-data.js [--refresh-topics] [path-to-backend-repo]
  *
@@ -18,6 +19,7 @@ const BACKEND_DIR =
   path.join(__dirname, '..', '..', 'expert-answers-backend');
 const TOPICS_PATH = path.join(__dirname, 'data', 'explore-topics.json');
 const OUTPUT_PATH = path.join(__dirname, '..', 'public', 'data', 'questions.json');
+const LECTURE_PATH = path.join(__dirname, 'data', 'lecture-questions.json');
 const API_URL = 'https://expertanswersapi-ege8htfcg5a0bgbk.westus2-01.azurewebsites.net';
 const RELATED_COUNT = 5;
 
@@ -173,11 +175,14 @@ async function main() {
     console.warn(`No embeddings (${err.message}); related questions use shared words only.`);
   }
 
+  const questionKey = (q) =>
+    typeof q.seconds === 'number' && Number.isFinite(q.seconds)
+      ? `${q.videoId}:${q.seconds}`
+      : `${q.videoId}:untimed:${q.title}`;
+
   // Published URLs must not change when wording is tidied later.
   const previousSlugs = fs.existsSync(OUTPUT_PATH)
-    ? Object.fromEntries(
-        readJson(OUTPUT_PATH).questions.map((q) => [`${q.videoId}:${q.seconds}`, q.slug])
-      )
+    ? Object.fromEntries(readJson(OUTPUT_PATH).questions.map((q) => [questionKey(q), q.slug]))
     : {};
   const usedSlugs = new Set(Object.values(previousSlugs));
 
@@ -230,10 +235,56 @@ async function main() {
     question.related = scored.slice(0, RELATED_COUNT).map((entry) => entry.slug);
   });
 
+  // Lecture rows have no answer-start time. Keep them ahead of the Ask Swami
+  // list and do not invent seconds, start=, or &t=.
+  if (fs.existsSync(LECTURE_PATH)) {
+    const lectures = readJson(LECTURE_PATH).map((item) => {
+      const title = item.question;
+      const key = questionKey({ videoId: item.videoId, title, seconds: null });
+      let slug = previousSlugs[key];
+      if (!slug) {
+        const base = slugify(title);
+        slug = base;
+        for (let n = 2; usedSlugs.has(slug); n += 1) slug = `${base}-${n}`;
+        usedSlugs.add(slug);
+      }
+      return {
+        slug,
+        title,
+        videoId: item.videoId,
+        seconds: null,
+        videoTitle: item.videoTitle || null,
+        publishedAt: item.publishedAt || null,
+        speaker: item.speaker || null,
+        topics: ['2026 Lectures'],
+        related: [],
+      };
+    });
+    const lectureSlugs = new Set(lectures.map((q) => q.slug));
+    lectures.forEach((question) => {
+      question.related = lectures
+        .filter((other) => other.videoId === question.videoId && other.slug !== question.slug)
+        .map((other) => other.slug)
+        .slice(0, RELATED_COUNT);
+    });
+    questions.unshift(...lectures);
+    // Existing Ask Swami related lists stay as they were; only drop a slug that
+    // somehow collided with a lecture page.
+    questions.forEach((question) => {
+      if (!lectureSlugs.has(question.slug)) {
+        question.related = (question.related || []).filter((slug) => !lectureSlugs.has(slug));
+      }
+    });
+  }
+
   const json = { updatedAt: new Date().toISOString().slice(0, 10), questions };
   fs.writeFileSync(OUTPUT_PATH, `${JSON.stringify(json)}\n`);
 
-  const known = new Set(questions.map((q) => `${q.videoId}:${q.seconds}`));
+  const known = new Set(
+    questions
+      .filter((q) => typeof q.seconds === 'number' && Number.isFinite(q.seconds))
+      .map((q) => `${q.videoId}:${q.seconds}`)
+  );
   const unmatched = Object.keys(topicsByKey).filter((key) => !known.has(key));
   console.log(
     `Wrote ${questions.length} questions; ${Object.keys(embeddingByKey).length} embeddings, ` +

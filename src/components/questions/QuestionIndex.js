@@ -18,7 +18,7 @@ function QuestionIndex() {
 
   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
   const shown = questions.filter((q) => {
-    const text = `${q.title} ${q.topics.join(' ')}`.toLowerCase();
+    const text = `${q.title} ${(q.topics || []).join(' ')}`.toLowerCase();
     return words.every((word) => text.includes(word));
   });
 
@@ -26,7 +26,7 @@ function QuestionIndex() {
     <div className="question-page">
       <h2>All questions</h2>
       <p className="question-byline">
-        {questions.length} questions answered by Swami Sarvapriyananda, newest first.
+        {questions.length} questions, newest first.
       </p>
       <input
         type="search"

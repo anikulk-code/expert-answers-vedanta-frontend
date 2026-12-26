@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 
-// All AskSwami questions with their page slugs (public/data/questions.json).
+// Question pages with their slugs (public/data/questions.json).
 // Loaded once, on first use, and shared by every component that needs it.
 let cached = null;
 let request = null;
 
-const videoKey = (videoId, seconds) => `${videoId}:${seconds}`;
+const videoKey = (videoId, seconds, slug) =>
+  typeof seconds === 'number' && Number.isFinite(seconds)
+    ? `${videoId}:${seconds}`
+    : `${videoId}:untimed:${slug || ''}`;
 
 function loadQuestions() {
   if (!request) {
@@ -18,7 +21,7 @@ function loadQuestions() {
         cached = {
           questions,
           bySlug: new Map(questions.map((q) => [q.slug, q])),
-          byVideo: new Map(questions.map((q) => [videoKey(q.videoId, q.seconds), q])),
+          byVideo: new Map(questions.map((q) => [videoKey(q.videoId, q.seconds, q.slug), q])),
         };
         return cached;
       })

@@ -60,11 +60,21 @@ function QuestionPage() {
     );
   }
 
-  const { title, videoId, seconds, videoTitle, topics } = question;
+  const { title, videoId, seconds, videoTitle, topics, speaker } = question;
   const related = questions
-    ? question.related.map(findBySlug).filter(Boolean)
+    ? (question.related || []).map(findBySlug).filter(Boolean)
     : question.relatedQuestions || [];
-  const startsAt = displayTime(seconds);
+  // A recorded start time is a finite number, including 0. A missing time
+  // opens the full video and must not invent start= or &t=.
+  const hasStart = typeof seconds === 'number' && Number.isFinite(seconds);
+  const startsAt = hasStart ? displayTime(seconds) : null;
+  const embedSrc = hasStart
+    ? `https://www.youtube-nocookie.com/embed/${videoId}?start=${seconds}`
+    : `https://www.youtube-nocookie.com/embed/${videoId}`;
+  const youtubeHref = hasStart
+    ? `https://www.youtube.com/watch?v=${videoId}&t=${seconds}s`
+    : `https://www.youtube.com/watch?v=${videoId}`;
+  const answeredBy = speaker || 'Swami Sarvapriyananda';
 
   return (
     <article className="question-page">
@@ -73,14 +83,14 @@ function QuestionPage() {
       </nav>
       <h2>{title}</h2>
       <p className="question-byline">
-        Answered by Swami Sarvapriyananda
-        {videoTitle ? ` in “${videoTitle}”` : ' in an AskSwami Q&A'}
+        Answered by {answeredBy}
+        {videoTitle ? ` in “${videoTitle}”` : speaker ? '' : ' in an AskSwami Q&A'}
       </p>
 
       <div className="question-video">
         <iframe
           key={slug}
-          src={`https://www.youtube-nocookie.com/embed/${videoId}?start=${seconds}`}
+          src={embedSrc}
           title={title}
           allow="encrypted-media; picture-in-picture; fullscreen"
           allowFullScreen
@@ -89,7 +99,7 @@ function QuestionPage() {
 
       <div className="question-actions">
         <a
-          href={`https://www.youtube.com/watch?v=${videoId}&t=${seconds}s`}
+          href={youtubeHref}
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => trackVideoClick(title)}
@@ -99,7 +109,7 @@ function QuestionPage() {
         <CopyLinkButton key={slug} path={`/q/${slug}`} />
       </div>
 
-      {topics.length > 0 && <p className="question-topics">Topics: {topics.join(', ')}</p>}
+      {topics?.length > 0 && <p className="question-topics">Topics: {topics.join(', ')}</p>}
 
       {related.length > 0 && (
         <section>
