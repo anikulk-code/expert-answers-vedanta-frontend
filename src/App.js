@@ -14,6 +14,7 @@ import RequestedQuestions from './components/RequestedQuestions';
 import { useRequestQueue } from './hooks/useRequestQueue';
 import QuestionPage from './components/questions/QuestionPage';
 import QuestionIndex from './components/questions/QuestionIndex';
+import LecturesPage from './components/lectures/LecturesPage';
 import SiteFooter from './components/SiteFooter';
 import { trackPageView, trackSearch } from './utils/usage';
 
@@ -43,11 +44,13 @@ function App() {
     ? 'gospel'
     : location.pathname.startsWith('/gita')
       ? 'gita'
-      : location.pathname.startsWith('/explore') || location.pathname.startsWith('/q')
-        ? 'explore'
-        : location.pathname.startsWith('/debug')
-          ? 'debug'
-          : 'search';
+      : location.pathname.startsWith('/lectures')
+        ? 'lectures'
+        : location.pathname.startsWith('/explore') || location.pathname.startsWith('/q')
+          ? 'explore'
+          : location.pathname.startsWith('/debug')
+            ? 'debug'
+            : 'search';
 
   useEffect(() => {
     if (activeTab === 'debug' && !showDebug) {
@@ -86,6 +89,8 @@ function App() {
       title = 'All Questions · Vedanta Answers';
     } else if (path.startsWith('/explore')) {
       title = 'Explore by Topic · Vedanta Answers';
+    } else if (path.startsWith('/lectures')) {
+      title = 'Lectures · Vedanta Answers';
     }
     document.title = title;
   }, [location.pathname]);
@@ -376,6 +381,12 @@ function App() {
             Explore
           </Link>
           <Link
+            to={withParams('/lectures')}
+            className={`tab-button ${activeTab === 'lectures' ? 'active' : ''}`}
+          >
+            Lectures
+          </Link>
+          <Link
             to={withParams('/gita')}
             className={`tab-button ${activeTab === 'gita' ? 'active' : ''}`}
           >
@@ -401,6 +412,7 @@ function App() {
           <Route path="/gita/*" element={<GitaRoutes />} />
           <Route path="/gospel/*" element={<GospelRoutes />} />
           <Route path="/explore" element={<TagsExplorer />} />
+          <Route path="/lectures" element={<LecturesPage />} />
           <Route path="/q" element={<QuestionIndex />} />
           <Route path="/q/:slug" element={<QuestionPage />} />
           <Route

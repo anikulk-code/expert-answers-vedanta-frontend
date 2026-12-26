@@ -1,0 +1,103 @@
+.lectures-page {
+  max-width: 760px;
+  margin: 0 auto;
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.lectures-header {
+  margin-bottom: 1.75rem;
+}
+
+.lectures-page h2 {
+  font-family: var(--serif);
+  font-size: 1.6rem;
+  font-weight: 500;
+  line-height: 1.3;
+  margin-bottom: 0.5rem;
+}
+
+.lectures-byline,
+.lectures-note,
+.lectures-session-meta,
+.lectures-status {
+  color: var(--ink-muted);
+  font-size: 0.95rem;
+}
+
+.lectures-note {
+  margin-top: 0.5rem;
+}
+
+.lectures-status-error {
+  color: #9b2c2c;
+}
+
+.lectures-series {
+  margin-bottom: 2rem;
+}
+
+.lectures-series h3 {
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  font-weight: 500;
+  margin-bottom: 0.75rem;
+}
+
+.lectures-list {
+  list-style: none;
+}
+
+.lectures-session {
+  padding: 1rem 0;
+  border-bottom: 1px solid #e5ded4;
+}
+
+.lectures-session-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0.2rem 0 0.45rem;
+}
+
+.lectures-session-actions {
+  margin-bottom: 0.75rem;
+}
+
+.lectures-page a {
+  color: var(--accent);
+}
+
+.lectures-questions h4 {
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.lectures-questions-empty p {
+  color: var(--ink-muted);
+  font-size: 0.95rem;
+}
+
+.lectures-questions ul {
+  list-style: none;
+}
+
+.lectures-questions li {
+  padding: 0.4rem 0;
+}
+
+.lectures-questions a {
+  text-decoration: none;
+}
+
+.lectures-questions a:hover {
+  text-decoration: underline;
+}
+
+.lectures-question-time {
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
